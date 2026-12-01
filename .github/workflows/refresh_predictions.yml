@@ -32,6 +32,6 @@ jobs:
       - name: Save test predictions
         uses: actions/upload-artifact@v4
         with:
-          name: nfl-test-predictions
-          path: nfl_test_predictions.csv
+          name: nfl-upcoming-predictions
+          path: nfl_upcoming_predictions.csv
           if-no-files-found: error
