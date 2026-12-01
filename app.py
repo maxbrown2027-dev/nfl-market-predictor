@@ -1,6 +1,7 @@
 
 import streamlit as st
 import pandas as pd
+import altair as alt
 from pathlib import Path
 
 st.set_page_config(
@@ -69,16 +70,44 @@ c3.metric(
 )
 
 moneyline_chart = pd.DataFrame({
-    "Team": [away, home],
-    "Our Model": [
-        game["prob_away_win"],
-        game["prob_home_win"]
+    "Team": [away, away, home, home],
+    "Source": [
+        "Our Model", "Market",
+        "Our Model", "Market"
     ],
-    "Market": [
+    "Probability": [
+        game["prob_away_win"],
         game["market_away_prob"],
+        game["prob_home_win"],
         game["market_home_prob"]
     ]
-}).set_index("Team")
+})
+
+chart = alt.Chart(moneyline_chart).mark_bar().encode(
+    x=alt.X("Team:N", title=None),
+    xOffset="Source:N",
+    y=alt.Y(
+        "Probability:Q",
+        title="Win Probability",
+        scale=alt.Scale(domain=[0, 1]),
+        axis=alt.Axis(format="%")
+    ),
+    color=alt.Color(
+        "Source:N",
+        scale=alt.Scale(
+            domain=["Market", "Our Model"],
+            range=["#8CCBFF", "#0866C6"]
+        ),
+        legend=alt.Legend(title=None)
+    ),
+    tooltip=[
+        "Team",
+        "Source",
+        alt.Tooltip("Probability:Q", format=".1%")
+    ]
+).properties(height=400)
+
+st.altair_chart(chart, use_container_width=True)
 
 st.bar_chart(moneyline_chart)
 
