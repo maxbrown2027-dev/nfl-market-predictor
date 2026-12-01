@@ -860,7 +860,7 @@ def main():
     # 9. Validate and export
     output = export_predictions(
         predictions,
-        filename='nfl_test_predictions.csv'
+        filename='nfl_upcoming_predictions.csv'
     )
 
     print("=" * 60)
