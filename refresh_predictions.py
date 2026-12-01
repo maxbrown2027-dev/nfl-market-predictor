@@ -644,6 +644,17 @@ def validate_predictions(df):
         raise ValueError("Duplicate games detected.")
 
     if df[required].isna().any().any():
+
+        print("\nMISSING VALUE DIAGNOSTICS")
+
+        counts = df[required].isna().sum()
+        print(counts[counts > 0])
+
+        missing = df[required].isna().any(axis=1)
+
+        print("\nAffected games:")
+        print(df.loc[missing, required].to_string())
+
         raise ValueError("Missing prediction values.")
 
     numeric = df[required].select_dtypes(include='number')
@@ -734,6 +745,31 @@ def export_predictions(df, filename='nfl_upcoming_predictions.csv'):
     return output
 
 
+def restore_market_lines(upcoming, backup_file):
+    df = upcoming.copy()
+    previous = pd.read_csv(backup_file)
+
+    previous = previous.drop_duplicates("game_id")
+    previous = previous.set_index("game_id")
+
+    for col in ["spread_line", "total_line"]:
+        missing = df[col].isna()
+        backup = df["game_id"].map(previous[col])
+
+        restored = missing & backup.notna()
+
+        df.loc[restored, col] = backup.loc[restored]
+
+        print(f"{col}: {restored.sum()} backup values used")
+
+        if restored.any():
+            print(df.loc[restored, ["game_id", col]])
+
+        print(f"Remaining missing: {df[col].isna().sum()}")
+
+    return df
+
+
 def main():
 
     print("=" * 60)
@@ -759,6 +795,16 @@ def main():
     # 6. Select upcoming games
     upcoming = select_upcoming_games(g)
 
+    # Restore missing market lines
+    upcoming = restore_market_lines(
+        upcoming,
+        BASE_DIR / "nfl_upcoming_predictions.csv"
+    )
+
+    if upcoming[["spread_line", "total_line"]].isna().any().any():
+        raise ValueError("Market lines unavailable after backup.")
+
+
     # 7. Apply injury adjustments
     adj, injury_report = apply_injury_features(
         upcoming, snaps, inj
@@ -768,6 +814,40 @@ def main():
     predictions = generate_moneyline_predictions(
         adj, models
     )
+
+    # Restore missing market moneyline probabilities
+    previous = pd.read_csv(
+        BASE_DIR / "nfl_upcoming_predictions.csv"
+    ).set_index("game_id")
+
+    cols = ["market_home_prob", "market_away_prob"]
+
+    missing = predictions[cols].isna().any(axis=1)
+
+    backup_home = predictions["game_id"].map(
+        previous["market_home_prob"]
+    )
+
+    backup_away = predictions["game_id"].map(
+        previous["market_away_prob"]
+    )
+
+    restored = (
+        missing
+        & backup_home.between(0, 1)
+        & backup_away.between(0, 1)
+        & np.isclose(backup_home + backup_away, 1.0)
+    )
+
+    predictions.loc[restored, "market_home_prob"] = backup_home[restored]
+    predictions.loc[restored, "market_away_prob"] = backup_away[restored]
+
+    predictions["moneyline_edge"] = (
+        predictions["prob_home_win"]
+        - predictions["market_home_prob"]
+    )
+
+    print("Moneyline backups used:", restored.sum())
 
     predictions = generate_spread_predictions(
         predictions, models
