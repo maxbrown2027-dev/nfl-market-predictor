@@ -525,6 +525,16 @@ def generate_spread_predictions(df, models):
     )
 
     # Predict home team scoring margin
+    print("\nPOINT SPREAD INPUT DIAGNOSTICS")
+    print(df[features].isna().sum())
+
+    missing = df[features].isna().any(axis=1)
+
+    if missing.any():
+        print("\nGames with missing spread inputs:")
+        print(df.loc[missing, ['game_id'] + features].to_string())
+        raise ValueError("Missing point spread inputs detected.")
+
     df['predicted_margin'] = model.predict(df[features])
 
     # Difference between model and market
