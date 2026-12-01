@@ -35,12 +35,34 @@ def load_models():
 
     return models
 
+
+import time
+
+def download_with_retry(func, *args, **kwargs):
+
+    for attempt in range(1, 6):
+
+        try:
+            return func(*args, **kwargs)
+
+        except Exception as e:
+
+            print(f"Download attempt {attempt}/5 failed: {e}")
+
+            if attempt == 5:
+                raise
+
+            wait = 5 * attempt
+            print(f"Retrying in {wait} seconds...")
+            time.sleep(wait)
+
+
 def load_nfl_data():
     current_year = datetime.now(timezone.utc).year
     seasons = list(range(2012, current_year + 1))
 
     print("\nDownloading NFL schedule data...")
-    sched = nfl.load_schedules(seasons).to_pandas()
+    sched = download_with_retry(nfl.load_schedules, seasons).to_pandas()
 
     print("Downloading play-by-play data...")
 
@@ -52,15 +74,15 @@ def load_nfl_data():
     ]
 
     pbp = pd.concat([
-        nfl.load_pbp([season]).select(cols).to_pandas()
+        download_with_retry(nfl.load_pbp, [season]).select(cols).to_pandas()
         for season in seasons
     ], ignore_index=True)
 
     print("Downloading player snap counts...")
-    snaps = nfl.load_snap_counts(seasons).to_pandas()
+    snaps = download_with_retry(nfl.load_snap_counts, seasons).to_pandas()
 
     print("Downloading injury reports...")
-    inj = nfl.load_injuries([current_year]).to_pandas()
+    inj = download_with_retry(nfl.load_injuries, [current_year]).to_pandas()
 
     print("\nDATA COLLECTION COMPLETE")
     print("Schedule games:", len(sched))
