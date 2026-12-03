@@ -321,7 +321,7 @@ def render_live_market_challenge():
                     won = (wager["Pick"] == f"{home} wins" and current["home_score"] > current["away_score"]) or (wager["Pick"] == f"{away} wins" and current["away_score"] > current["home_score"])
                     push = current["home_score"] == current["away_score"]
                     wager["Status"] = "WON" if won else "PUSH" if push else "LOST"
-                    wager["Cash-out"] = wager["Stake"] * 2 if won else wager["Stake"] if push else 0
+                    wager["Cash-out"] = int(round(wager["Stake"] / wager["Entry probability"])) if won else wager["Stake"] if push else 0
             st.markdown("### 🏆 Final leaderboard")
             if st.session_state.challenge_wagers:
                 board = pd.DataFrame(st.session_state.challenge_wagers)
