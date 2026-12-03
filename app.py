@@ -211,7 +211,7 @@ def render_live_market_challenge():
             }
             st.session_state.challenge_autoplay = True
             st.rerun()
-        st.caption("The game will advance automatically, one play at a time. Simulation is illustrative, not a real NFL game or trained play-by-play forecast.")
+        st.caption("Fast classroom mode: the game runs for about 2 minutes with roughly 25 simulated plays. Simulation is illustrative, not a real NFL game or trained play-by-play forecast.")
         return
 
     state = st.session_state.challenge_state
@@ -245,7 +245,7 @@ def render_live_market_challenge():
         elif roll >= 0.13 and rng.random() < 0.28:
             state["home_possession"] = not offense_home
 
-        state["seconds"] -= rng.randint(12, 38)
+        state["seconds"] -= rng.randint(130, 160)
         state["plays"] += 1
         while state["seconds"] <= 0 and state["quarter"] < 4:
             state["quarter"] += 1
@@ -266,7 +266,7 @@ def render_live_market_challenge():
         state["last_play"] = f'Play {state["plays"]}: {event}'
         st.session_state.challenge_state = state
 
-    @st.fragment(run_every="1.5s" if st.session_state.challenge_autoplay and not state["done"] else None)
+    @st.fragment(run_every="2s" if st.session_state.challenge_autoplay and not state["done"] else None)
     def live_game_panel():
         current = st.session_state.challenge_state
         if st.session_state.challenge_autoplay and not current["done"]:
